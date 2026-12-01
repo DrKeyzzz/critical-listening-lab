@@ -3642,6 +3642,16 @@ draw();
         out.push({ key: sid + '|' + code + '|' + a.start + '|' + a.end + '|' + i + '|' + t.goal, t: t, a: a, n: count(days, a, t) });
       });
     });
+    // an approved redo (My Report, mtg_redo_v1): the ended assignment runs again for this student until the new due date
+    var rd = load('mtg_redo_v1:' + sid) || {};
+    Object.keys(rd).forEach(function (g) {
+      var R = rd[g]; if (!R || R.status !== 'yes' || !R.due || R.due < d || R.code !== p.classCode || !R.a || !Array.isArray(R.a.tasks)) return;
+      var a = { start: R.a.start, end: R.due, tasks: R.a.tasks };
+      a.tasks.forEach(function (t, i) {
+        if (!t || t.game !== GAME || !(Number(t.goal) > 0)) return;
+        out.push({ key: sid + '|' + R.code + '|redo|' + g + '|' + i, t: t, a: a, n: count(days, a, t) });
+      });
+    });
     return out;
   }
   var below = {}, shown = {};
