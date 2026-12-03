@@ -3598,13 +3598,13 @@ draw();
   var GAME = document.currentScript.getAttribute('data-game'), HOME = 'https://drkeyzzz.github.io/';
   var NAMES = { scale: 'Scale Quest', tidal: 'Tidal Tones', rooftop: 'Rooftop Runner', rhythm: 'The Big Score', earshot: 'Earshot Saloon', brainwaves: 'Brainwaves', listen: 'Critical Listening Lab' };
   // Brainwaves saves each brain area under its own id; it counts as one game, and its skills are the area names (like the home page's foldBrainwaves)
-  var BW = { synapse: 'Sharp or Flat?', intervals: 'Intervals', chords: 'Chord Colors', progressions: 'Progressions', scales: 'Scales and modes', voice: 'Pick a Voice', tuner: 'Tuner' };
+  var BW = { synapse: 'Sharp or Flat?', intervals: 'Intervals', chords: 'Chord Colors', progressions: 'Progressions', scales: 'Scales and modes', voice: 'Pick a Voice', tuner: 'Tuner', pitch: 'Perfect Pitch' };
   function gameDay(day) {
     if (GAME !== 'brainwaves') return day[GAME];
     var b = null;
     Object.keys(BW).forEach(function (id) {
-      var x = day[id]; if (!x) return; b = b || { answers: 0, ms: 0, skills: {} };
-      b.answers += x.answers || 0; b.ms += x.ms || 0; b.skills[BW[id]] = [x.correct || 0, x.answers || 0];
+      var x = day[id]; if (!x) return; b = b || { answers: 0, ms: 0, skills: {}, areaMs: {} };
+      b.answers += x.answers || 0; b.ms += x.ms || 0; b.skills[BW[id]] = [x.correct || 0, x.answers || 0]; b.areaMs[BW[id]] = x.ms || 0;
     });
     return b;
   }
@@ -3629,7 +3629,10 @@ draw();
     Object.keys(days).forEach(function (d) {
       if (d < a.start || d > a.end) return;
       var g = gameDay(days[d]); if (!g) return;
-      if (t.unit === 'minutes') n += g.ms || 0;
+      if (t.unit === 'minutes') {   // Brainwaves: a task with area skills counts only those areas' time (2026-12-03)
+        var A = GAME === 'brainwaves' && g.areaMs ? sk.map(function (k) { return k.split(' · ')[0]; }).filter(function (k, i, l) { return k in g.areaMs || Object.keys(BW).some(function (id) { return BW[id] === k; }) ? l.indexOf(k) === i : false; }) : [];
+        n += A.length ? A.reduce(function (m, k) { return m + (g.areaMs[k] || 0); }, 0) : g.ms || 0;
+      }
       else if (sk.length) sk.forEach(function (k) { n += ((g.skills || {})[k] || [0, 0])[1]; });
       else n += g.answers || 0;
     });
