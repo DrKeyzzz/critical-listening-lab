@@ -3615,6 +3615,13 @@ draw();
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function skills(t) { return t.skills && t.skills.length ? t.skills : t.skill ? [t.skill] : []; }
   // the same count as the home page's assignDone(), for this game only
+  // starting point (2026-12-10): an assignment made today counts from when this computer first sees it (same rule as the home page's asgBase)
+  function base(sid, a, i, t, now) {
+    if (!a || !(+a.set_ms) || a.start !== today() || t.unit === 'levels' || Date.now() < +a.set_ms) return 0;
+    var K = 'mtg_asgbase_v1:' + sid, m = load(K) || {}, k = (a.id || a.start + '_' + a.end) + ':' + i;
+    if (!(k in m)) { m[k] = now; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} }
+    return +m[k] || 0;
+  }
   function count(days, a, t) {
     if (t.unit === 'levels') {   // Scale Quest Map levels (2026-11-20): distinct levels cleared (1+ star) in the assigned world and range
       var M = t.settings || {}, w = (+M.map || 0) - 1, lo = (+M.mapFrom || 1) - 1, hi = +M.mapTo ? +M.mapTo - 1 : 99, seen = {};
@@ -3647,7 +3654,7 @@ draw();
       var a = by[code]; if (!a || !Array.isArray(a.tasks) || a.start > d || a.end < d) return;
       a.tasks.forEach(function (t, i) {
         if (!t || t.game !== GAME || !(Number(t.goal) > 0)) return;
-        out.push({ key: sid + '|' + code + '|' + a.start + '|' + a.end + '|' + i + '|' + t.goal, t: t, a: a, n: count(days, a, t) });
+        out.push({ key: sid + '|' + code + '|' + a.start + '|' + a.end + '|' + i + '|' + t.goal, t: t, a: a, n: Math.max(0, count(days, a, t) - base(sid, a, i, t, count(days, a, t))) });
       });
     });
     // an approved redo (My Report, mtg_redo_v1): the ended assignment runs again for this student until the new due date
